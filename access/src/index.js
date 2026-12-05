@@ -6,12 +6,22 @@
 // only) to refill the pool and learn about revoked accounts.
 //
 //   POST /v1/access        {device}                       -> {access}   (the apps)
+//   GET  /v1/profile/DEVICE                               -> sing-box profile (phones, Macs: the website)
 //   POST /v1/server/sync   {server, info, accounts}       -> {pool, revoked} (servers, token)
 //   POST /v1/admin/revoke  {device | id}                  -> {ok}       (you, token)
 //   GET  /v1/admin/stats                                  -> counts     (you, token)
 
-const json = (body, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+import { mobileProfile } from "./profile.js";
+
+// The download website runs on another address, so browsers need CORS on the public endpoints.
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-headers": "content-type",
+  "access-control-max-age": "86400",
+};
+const json = (body, status = 200, extra = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...extra } });
 const now = () => Math.floor(Date.now() / 1000);
 
 async function sha256(text) {
@@ -33,10 +43,10 @@ async function body(req) {
 }
 
 // ---- apps ---------------------------------------------------------------------------
-async function access(req, env) {
-  const { device } = await body(req);
+// This device's access record, or a Response explaining why not.
+async function assign(req, env, device) {
   if (typeof device !== "string" || !/^[0-9a-f]{32}$/.test(device)) {
-    return json({ error: "bad device id" }, 400);
+    return json({ error: "bad device id" }, 400, CORS);
   }
   const db = env.DB;
 
@@ -45,7 +55,7 @@ async function access(req, env) {
 
   if (!acct) {
     const banned = await db.prepare("SELECT 1 FROM accounts WHERE device = ? AND revoked = 1").bind(device).first();
-    if (banned) return json({ error: "Access for this device was turned off." }, 403);
+    if (banned) return json({ error: "Access for this device was turned off." }, 403, CORS);
   }
 
   if (!acct) {
@@ -58,7 +68,7 @@ async function access(req, env) {
     const row = await db
       .prepare("INSERT INTO ratelimit (key, day, n) VALUES (?, ?, 1) ON CONFLICT(key) DO UPDATE SET n = n + 1 RETURNING n")
       .bind(key, day).first();
-    if (row.n > limit) return json({ error: "Too many new devices from this network today. Try tomorrow." }, 429);
+    if (row.n > limit) return json({ error: "Too many new devices from this network today. Try tomorrow." }, 429, CORS);
 
     // Take one ready account from the pool (atomic: two devices can't get the same one).
     for (let attempt = 0; attempt < 3 && !acct; attempt++) {
@@ -74,12 +84,26 @@ async function access(req, env) {
         acct = await db.prepare("SELECT * FROM accounts WHERE device = ? AND revoked = 0").bind(device).first();
       }
     }
-    if (!acct) return json({ error: "Ghostwire is full right now. Try again in a minute." }, 503);
+    if (!acct) return json({ error: "Ghostwire is full right now. Try again in a minute." }, 503, CORS);
   }
 
   const server = await db.prepare("SELECT info FROM servers WHERE id = ?").bind(acct.server).first();
-  if (!server) return json({ error: "server missing" }, 503);
-  return json({ access: { ...JSON.parse(server.info), uuid: acct.uuid, hp: acct.hp } });
+  if (!server) return json({ error: "Ghostwire is full right now. Try again in a minute." }, 503, CORS);
+  return { ...JSON.parse(server.info), uuid: acct.uuid, hp: acct.hp };
+}
+
+async function access(req, env) {
+  const { device } = await body(req);
+  const a = await assign(req, env, device);
+  return a instanceof Response ? a : json({ access: a }, 200, CORS);
+}
+
+// A ready profile for the sing-box apps. The apps re-download it every hour, so a
+// device keeps working if server details ever change; same device, same login.
+async function profile(req, env, device) {
+  const a = await assign(req, env, device.replace(/\.json$/, ""));
+  if (a instanceof Response) return a;
+  return json(mobileProfile(a), 200, { ...CORS, "cache-control": "no-store" });
 }
 
 // ---- servers ------------------------------------------------------------------------
@@ -129,7 +153,9 @@ export default {
   async fetch(req, env) {
     const { pathname } = new URL(req.url);
     try {
+      if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
       if (req.method === "POST" && pathname === "/v1/access") return await access(req, env);
+      if (req.method === "GET" && pathname.startsWith("/v1/profile/")) return await profile(req, env, pathname.slice(12));
       if (req.method === "POST" && pathname === "/v1/server/sync") return await sync(req, env);
       if (req.method === "POST" && pathname === "/v1/admin/revoke") return await revoke(req, env);
       if (req.method === "GET" && pathname === "/v1/admin/stats") return await stats(req, env);

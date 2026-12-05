@@ -1,0 +1,69 @@
+# Checks every push and pull request. The network lab runs on demand (Run workflow).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      lab:
+        description: "Also run the network lab (about 3 minutes)"
+        type: boolean
+        default: false
+
+env:
+  SING_BOX_VERSION: "1.14.7"
+
+jobs:
+  checks:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python
+        run: pip install pyflakes && python -m pyflakes server/*.py client/*.py
+      - name: Shell scripts
+        run: for f in server/*.sh client/*.sh test/*.sh app/packaging/linux/*.sh access/*.sh site/*.sh; do bash -n "$f"; done
+      - name: Access service and website
+        run: |
+          node --check access/src/index.js
+          node --check access/src/profile.js
+          node --check site/app.js
+
+  app:
+    name: App tests
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: app/src-tauri }
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev
+      - name: VPN engine (sing-box)
+        run: |
+          curl -fsSL "https://github.com/SagerNet/sing-box/releases/download/v${SING_BOX_VERSION}/sing-box-${SING_BOX_VERSION}-linux-amd64.tar.gz" | tar xz
+          sudo install -m 755 sing-box-*/sing-box /usr/local/bin/sing-box
+          mkdir -p app/src-tauri/binaries
+          cp /usr/local/bin/sing-box app/src-tauri/binaries/ghostwire-core-x86_64-unknown-linux-gnu
+      - name: Unit tests
+        working-directory: app/src-tauri
+        run: cargo test --release
+      - name: App and server agree on configs
+        run: |
+          (cd app/src-tauri && cargo build --release)
+          bash test/config-parity.sh
+
+  lab:
+    name: Network lab
+    if: github.event_name == 'workflow_dispatch' && inputs.lab
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          curl -fsSL "https://github.com/SagerNet/sing-box/releases/download/v${SING_BOX_VERSION}/sing-box-${SING_BOX_VERSION}-linux-amd64.tar.gz" | tar xz
+          sudo install -m 755 sing-box-*/sing-box /usr/local/bin/sing-box
+      - name: Lab (mobile network + censorship)
+        run: sudo bash test/lab.sh --quick

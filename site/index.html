@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ghostwire: the internet, without the wall</title>
+  <meta name="description" content="Ghostwire is a free VPN made for networks that block and slow down VPNs. No sign-up. Windows, Linux, Android, iPhone and Mac.">
+  <meta name="theme-color" content="#0E1230">
+  <meta property="og:title" content="Ghostwire: the internet, without the wall">
+  <meta property="og:description" content="A free VPN made for networks that block VPNs. Install it, tap once, you're through.">
+  <meta property="og:image" content="assets/app.png">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#devices">Skip to downloads</a>
+
+  <header class="top">
+    <a class="brand" href="#" aria-label="Ghostwire home"><img src="assets/logo.svg" alt="" width="32" height="32"><span>Ghostwire</span></a>
+    <nav>
+      <a href="#devices">Devices</a>
+      <a href="#faq">Questions</a>
+    </nav>
+  </header>
+
+  <!-- The wall and the wire: the page's one moving moment -->
+  <div class="wall" aria-hidden="true">
+    <svg id="wall" viewBox="0 0 1200 132" preserveAspectRatio="xMidYMid slice"></svg>
+  </div>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>The internet, without the wall.</h1>
+        <p class="lede">Ghostwire is a free VPN made for networks that block and slow down VPNs. Install it, tap once, and you're through.</p>
+        <div class="cta">
+          <a id="primary" class="button primary" href="#devices"><span id="primary-label">Get Ghostwire</span></a>
+          <p id="primary-note" class="note"></p>
+        </div>
+        <ul class="facts">
+          <li>No sign-up, no account, no ads</li>
+          <li>Switches route by itself when one is blocked</li>
+          <li>Open source, so anyone can check it</li>
+        </ul>
+      </div>
+      <figure class="hero-shot">
+        <img src="assets/app.png" width="380" height="640" alt="The Ghostwire app, connected: Protected, Fast route, 33 Mbps download">
+      </figure>
+    </section>
+
+    <section class="steps" aria-labelledby="steps-title">
+      <h2 id="steps-title">Three steps. No account.</h2>
+      <ol>
+        <li><span class="n">1</span><div><h3>Download it</h3><p>Pick your device below.</p></div></li>
+        <li><span class="n">2</span><div><h3>Open it</h3><p>It sets itself up in a second. Nothing to fill in.</p></div></li>
+        <li><span class="n">3</span><div><h3>Tap the button</h3><p>You're protected. Tap again to turn it off.</p></div></li>
+      </ol>
+    </section>
+
+    <section id="devices" class="devices" aria-labelledby="devices-title">
+      <h2 id="devices-title">Every device</h2>
+      <p id="release" class="note"></p>
+
+      <div class="device" id="dev-windows">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.5v7H3zM12 4.3 21 3v8.5h-9zM3 12.5h7.5v7L3 18.5zM12 12.5h9V21l-9-1.3z"/></svg>
+        <div class="what"><h3>Windows</h3><p>Windows 10 and 11. The Ghostwire app.</p></div>
+        <div class="get"><a class="button" data-asset="setup.exe" href="#">Download</a></div>
+      </div>
+
+      <div class="device" id="dev-linux">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c-2.2 0-3.6 1.9-3.6 4.6 0 1.5-.6 2.6-1.6 4-1.3 1.8-2.5 3.6-2.5 6 0 .9.4 1.4 1.1 1.7.6.3 1 .9 1.4 1.6.5.9 1.6 1.6 3 1.6.9 0 1.6-.3 2.2-.7.6.4 1.3.7 2.2.7 1.4 0 2.5-.7 3-1.6.4-.7.8-1.3 1.4-1.6.7-.3 1.1-.8 1.1-1.7 0-2.4-1.2-4.2-2.5-6-1-1.4-1.6-2.5-1.6-4C15.6 3.9 14.2 2 12 2zm-1.6 4.4c.4 0 .7.5.7 1s-.3 1-.7 1-.7-.5-.7-1 .3-1 .7-1zm3.2 0c.4 0 .7.5.7 1s-.3 1-.7 1-.7-.5-.7-1 .3-1 .7-1zM12 9.6c.9 0 2 .5 2 1s-1.1 1.2-2 1.2-2-.7-2-1.2 1.1-1 2-1z"/></svg>
+        <div class="what"><h3>Linux</h3><p>Ubuntu, Debian, Fedora, Arch and others. The Ghostwire app.</p></div>
+        <div class="get choices">
+          <a class="button" data-asset=".deb" href="#">Ubuntu, Debian</a>
+          <a class="button" data-asset=".rpm" href="#">Fedora</a>
+          <button class="button" type="button" id="any-linux" aria-expanded="false" aria-controls="linux-cmd">Arch, any Linux</button>
+        </div>
+        <div id="linux-cmd" class="cmd" hidden>
+          <p>Download, then run in a terminal:</p>
+          <div class="code"><code id="linux-code">tar xzf ghostwire-linux-x86_64.tar.gz && sudo bash ghostwire/install.sh</code><button type="button" class="copy" data-copy="linux-code">Copy</button></div>
+          <a class="button small" data-asset="linux-x86_64.tar.gz" href="#">Download .tar.gz</a>
+        </div>
+      </div>
+
+      <div class="device" id="dev-android">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9h10v7.5a1.5 1.5 0 0 1-1.5 1.5H15v2.5a1.25 1.25 0 0 1-2.5 0V18h-1v2.5a1.25 1.25 0 0 1-2.5 0V18h-.5A1.5 1.5 0 0 1 7 16.5zM4.75 9A1.25 1.25 0 0 1 6 10.25v4.5a1.25 1.25 0 0 1-2.5 0v-4.5A1.25 1.25 0 0 1 4.75 9zm14.5 0a1.25 1.25 0 0 1 1.25 1.25v4.5a1.25 1.25 0 0 1-2.5 0v-4.5A1.25 1.25 0 0 1 19.25 9zM7.2 8a4.9 4.9 0 0 1 2.4-3.6l-.9-1.6.5-.3.9 1.6a5.6 5.6 0 0 1 3.8 0l.9-1.6.5.3-.9 1.6A4.9 4.9 0 0 1 16.8 8zm2.8-2a.6.6 0 1 0 0 1.2.6.6 0 0 0 0-1.2zm4 0a.6.6 0 1 0 0 1.2.6.6 0 0 0 0-1.2z"/></svg>
+        <div class="what"><h3>Android and Chromebook</h3><p>Through the free sing-box app. The Ghostwire app is coming.</p></div>
+        <div class="get"><a class="button" href="#phone" data-platform="android">Set up</a></div>
+      </div>
+
+      <div class="device" id="dev-apple">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2.1-3.6a4.5 4.5 0 0 0-3.5-1.9c-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8A4.7 4.7 0 0 0 4.2 9.6c-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.1-1.2 2.9-2.4.9-1.3 1.3-2.6 1.3-2.7 0 0-2.6-1-2.6-4.1zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg>
+        <div class="what"><h3>iPhone, iPad and Mac</h3><p>Through the free sing-box app. In beta: tell us if it doesn't work.</p></div>
+        <div class="get"><a class="button" href="#phone" data-platform="apple">Set up</a></div>
+      </div>
+    </section>
+
+    <!-- Phone and Mac setup through the sing-box app -->
+    <section id="phone" class="phone" aria-labelledby="phone-title">
+      <div class="phone-steps">
+        <h2 id="phone-title">Set up a phone or Mac</h2>
+        <ol>
+          <li>
+            <h3>Install the free sing-box app</h3>
+            <div class="row stores">
+              <a class="button small" data-store="android" href="https://play.google.com/store/apps/details?id=io.nekohasekai.sfa" rel="noopener">Google Play</a>
+              <a class="button small" data-store="android" href="https://github.com/SagerNet/sing-box-for-android/releases/latest" rel="noopener">APK file</a>
+              <a class="button small" data-store="apple" href="https://apps.apple.com/app/sing-box/id6451272673" rel="noopener">App Store</a>
+              <a class="button small" data-store="apple" href="https://apps.apple.com/app/sing-box-vt/id6673731168" rel="noopener">sing-box VT</a>
+            </div>
+          </li>
+          <li>
+            <h3>Add Ghostwire to it</h3>
+            <div class="row">
+              <a id="add" class="button primary" href="#">Add Ghostwire</a>
+              <button id="copy-link" class="button small" type="button">Copy link instead</button>
+            </div>
+            <p id="add-status" class="note" role="status"></p>
+          </li>
+          <li>
+            <h3>Turn it on</h3>
+            <p>In sing-box, choose Ghostwire and tap Start. Allow the VPN request.</p>
+          </li>
+        </ol>
+      </div>
+      <div class="qr" id="qr-box">
+        <canvas id="qr" width="232" height="232" aria-label="QR code to open this page on your phone"></canvas>
+        <p>On a computer? Scan this with your phone's camera to set up the phone.</p>
+      </div>
+    </section>
+
+    <section id="faq" class="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions</h2>
+      <details><summary>Is it really free?</summary><p>Yes. No ads, no account, no trial that runs out.</p></details>
+      <details><summary>What do you know about me?</summary><p>Nothing that identifies you. Each device gets a random ID when it first opens. There are no names, emails or browsing history to keep, and the code is public so anyone can check.</p></details>
+      <details><summary>Windows says "Windows protected your PC". Is that safe?</summary><p>Windows shows this for new apps that don't have a paid signing certificate yet. Choose More info, then Run anyway.</p></details>
+      <details><summary>Why does it say Ghostwire is full?</summary><p>Each server takes a limited number of people so everyone stays fast. Try again later, when more space opens up.</p></details>
+      <details><summary>Why is it fast when other VPNs are slow?</summary><p>It has two routes. One keeps full speed on weak mobile and Wi-Fi connections; the other looks like a normal visit to a big website, so it's hard to block or slow down. Ghostwire picks the better one by itself.</p></details>
+      <details><summary>Is using a VPN legal?</summary><p>Laws about VPNs are different in every country. Check the rules where you live.</p></details>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p><a id="gh" href="https://github.com/DAGMON-Z/ghostwire">Source code on GitHub</a></p>
+    <p><a id="issues" href="https://github.com/DAGMON-Z/ghostwire/issues/new/choose">Report a problem</a></p>
+    <p class="muted">Free and open source, MIT license.</p>
+  </footer>
+
+  <script src="assets/qrcode.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+name: Bug report
+description: Something doesn't work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please don't include keys, tokens or your server's IP. For security problems use Security → Report a vulnerability instead."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, what you got.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [Windows, Arch Linux, Ubuntu / Debian, Fedora, Other Linux, Server]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Ghostwire version
+      placeholder: "0.1.0"
+  - type: dropdown
+    id: route
+    attributes:
+      label: Route
+      options: [Auto, Fast (Hysteria2), Stealth (Reality), Not sure]
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or error message
+      description: "App engine log: ~/.local/share/dev.ghostwire.app/engine/core.log (Linux) or %LOCALAPPDATA%\\dev.ghostwire.app\\engine\\core.log (Windows)."
+      render: text

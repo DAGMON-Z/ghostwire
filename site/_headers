@@ -1,0 +1,7 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: default-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com https://*.workers.dev; style-src 'self'; script-src 'self'; font-src 'self'; frame-ancestors 'none'
+/assets/*
+  Cache-Control: public, max-age=86400

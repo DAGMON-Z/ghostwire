@@ -1,6 +1,17 @@
+# Private keys and secrets: never commit
 ghostwire-keys/
 key/
 *.pem
 *.key
 secrets.env
+.sync-token
+.dev.vars
+
+# Build output and dependencies
+node_modules/
+target/
+dist/
+app/src-tauri/gen/
+app/src-tauri/binaries/
+.wrangler/
 __pycache__/

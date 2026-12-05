@@ -6,7 +6,8 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 say() { printf '\033[1;36m[access]\033[0m %s\n' "$*"; }
 
-npm ci --silent
+[[ -f node_modules/wrangler/wrangler-dist/cli.js ]] || npm install --no-audit --no-fund
+[[ -f node_modules/wrangler/wrangler-dist/cli.js ]] || { echo "Installing the Cloudflare tool (wrangler) failed: see the errors above."; exit 1; }
 npx wrangler whoami 2>/dev/null | grep -qi "associated with" || npx wrangler login
 
 # 1. The database (created once; its id is saved into wrangler.toml)
@@ -39,12 +40,12 @@ Next steps:
  1) Connect your server (from the ghostwire folder):
       scp -i ~/.ssh/ghostwire.pem -r server ubuntu@YOUR_SERVER_IP:
       ssh -i ~/.ssh/ghostwire.pem ubuntu@YOUR_SERVER_IP \\
-        'sudo ACCESS_URL=$URL SYNC_TOKEN=$(cat .sync-token) bash server/install.sh'
+        "sudo ACCESS_URL=$URL SYNC_TOKEN=\$(cat access/.sync-token) bash server/install.sh"
 
  2) Point the apps at it:
       Linux installer:  sudo GHOSTWIRE_ACCESS_URL=$URL bash ghostwire/install.sh
       GitHub builds:    repo Settings -> Secrets and variables -> Actions -> Variables ->
                         New variable  GHOSTWIRE_ACCESS_URL = $URL
 
-Keep .sync-token secret (it's not uploaded anywhere except Cloudflare and your server).
+The server token stays in access/.sync-token and is never printed. Keep it secret.
 EOF

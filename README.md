@@ -1,148 +1,129 @@
+<div align="center">
+
+<img src="app/ui/logo.svg" width="96" alt="Ghostwire logo">
+
 # Ghostwire
 
-> A hidden wire under the censor's nose. Full-tunnel VPN built for Egyptian networks.
+**A fast VPN that hides in plain sight.**
+Built for networks that throttle and block VPNs, starting with Egypt.
 
-## Why it's fast
+[![CI](https://github.com/DAGMON-Z/ghostwire/actions/workflows/ci.yml/badge.svg)](https://github.com/DAGMON-Z/ghostwire/actions/workflows/ci.yml)
+[![Build apps](https://github.com/DAGMON-Z/ghostwire/actions/workflows/release.yml/badge.svg)](https://github.com/DAGMON-Z/ghostwire/actions/workflows/release.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux%20%7C%20Android%20%7C%20iOS%20%7C%20macOS-informational)
 
-| What slows VPNs down | Ghostwire |
+<img src="docs/images/first-launch.png" width="560" alt="Ghostwire app: not connected, then connected">
+
+</div>
+
+## Why Ghostwire
+
+Free VPNs are slow and get blocked. Ghostwire combines two modern protocols and
+switches between them by itself, so it stays fast on bad networks and keeps working
+when one protocol is blocked.
+
+- **Open it and press the button.** No sign-up, no sign-in, no key to paste. Each device
+  silently gets its own access on first launch.
+- **Fast on bad networks.** Hysteria2 (QUIC) keeps going through packet loss that stalls
+  normal VPNs: about **11× faster than no VPN** on a lossy mobile link in our lab.
+- **Hard to block.** Reality makes traffic look like a normal visit to a major website;
+  Salamander scrambles UDP and the port changes every 30 seconds.
+- **Self-healing.** Both routes are health-checked while in use; if one is blocked, the app
+  moves to the other in about 30 seconds without the user doing anything.
+- **Costs almost nothing in speed.** On a real Egyptian home line, a single download through
+  Ghostwire reached **97–99 %** of the speed without a VPN.
+
+## Results
+
+Measured with the included lab (simulated networks) and the speed doctor (real line, Egypt → Stockholm).
+
+| Network | No VPN | Ghostwire (Hysteria2) | Ghostwire (Reality) |
+|---|---|---|---|
+| Fiber, 100 Mbps, no loss (lab) | 89.2 Mbps | 90.3 Mbps (101 %) | 88.0 Mbps |
+| Mobile, 1 % loss (lab) | 3.1 Mbps | **36.2 Mbps** | 2.4 Mbps |
+| Bad network, 4 % loss (lab) | 1.0 Mbps | **17.9 Mbps** | 1.1 Mbps |
+| Real home line, single download | 28.1 Mbps | 27.2 Mbps (97 %) | 27.9 Mbps (99 %) |
+
+UDP blocked mid-download (lab): switched to Reality automatically in **~34 s**.
+
+## How it works
+
+```mermaid
+flowchart LR
+    subgraph Device["Your device"]
+        App["Ghostwire app<br/>(Tauri + sing-box)"]
+    end
+    subgraph Server["Your server"]
+        SB["sing-box<br/>Hysteria2 · UDP 443 + port hopping<br/>Reality · TCP 443"]
+        Sync["sync agent"]
+    end
+    Access["Access service<br/>(Cloudflare Worker + D1)"]
+    Internet(("Internet"))
+
+    App -- "first launch: random device id" --> Access
+    Access -- "this device's own login" --> App
+    App == "Fast route (Hysteria2)" ==> SB
+    App -. "Stealth route (Reality)" .-> SB
+    SB --> Internet
+    Sync -- "every 10 s: ready logins, removals" --> Access
+```
+
+- **App** (Rust + [Tauri](https://tauri.app)): one window, one button, live speed and ping.
+  It runs the [sing-box](https://sing-box.sagernet.org) engine with a config it builds for
+  its own OS (for example the nftables fast path on Linux).
+- **Server** (`server/`): one script sets up sing-box with both routes, kernel tuning (BBR),
+  firewall and port hopping, and validates every config before going live.
+- **Access service** (`access/`): a free Cloudflare Worker hands each new device its own
+  login from a pool the server prepared in advance, so first launch is instant.
+  No accounts, no personal data; IPs are only kept hashed, per day, for rate limiting.
+
+Design details: [docs/architecture.md](docs/architecture.md).
+
+## Get the app
+
+The download website picks the right install for your device, including one-tap setup for
+phones. Or download from [Releases](https://github.com/DAGMON-Z/ghostwire/releases):
+
+| System | File | How |
+|---|---|---|
+| Windows 10/11 | `Ghostwire_x.y.z_x64-setup.exe` | Double-click and install. Windows may say "unknown publisher": **More info → Run anyway**. |
+| Ubuntu, Debian, Mint | `Ghostwire_x.y.z_amd64.deb` | Double-click to install. |
+| Fedora | `Ghostwire-x.y.z-1.x86_64.rpm` | Double-click to install. |
+| Arch and any other Linux | `ghostwire-linux-x86_64.tar.gz` | `tar xzf ghostwire-linux-x86_64.tar.gz && sudo bash ghostwire/install.sh` |
+| Android, iPhone, iPad, Mac | the free sing-box app | On the download website, tap **Add Ghostwire**: your phone gets its own profile in one tap. (iPhone and Mac: beta) |
+
+Then open Ghostwire and press the button.
+
+## Run your own
+
+| Guide | What it covers |
 |---|---|
-| Shared, overloaded servers | Your own server (e.g. OVH VPS-1, ~$5/month, France) |
-| Packet loss on mobile/WiFi | Hysteria2 (QUIC) recovers without stalling; optional Turbo mode; BBR |
-| ISP throttling of VPN traffic | Reality looks like HTTPS to a real site; Salamander scrambles UDP; port hopping every 30 s |
-| A protocol gets blocked | Both paths tested every 20 s while in use; switches to the fastest working one automatically (lab: ~30 s) |
-| Slow first load of each site | FakeIP DNS: instant local answer, real lookup on the server (cached for everyone) |
-| Slow connection setup | Installer measures camouflage sites from your server and picks the fastest |
-| Userspace overhead | Kernel path: AmneziaWG runs inside the Linux kernel; nftables fast path on Linux clients |
+| [Self-hosting](docs/self-hosting.md) | Server setup in one command, firewall, command-line use, Android |
+| [Automatic access](docs/access-service.md) | Deploy the access service to Cloudflare (free), manage and remove users |
+| [Speed](docs/speed.md) | Speed doctor, Turbo mode, tuning your laptop, how to measure fairly |
+| [Testing lab](docs/testing-lab.md) | Test everything on one Linux laptop with simulated bad networks and censorship |
+| [Building](docs/building.md) | Build the apps locally or with GitHub Actions |
+| [Website](docs/website.md) | Put the download website online (Cloudflare Pages, free) |
 
-Two ways to connect:
-- **Smart** (`ghostwire-mobile.json` / `ghostwire-linux.json`, sing-box app): auto-switching between Hysteria2 and Reality. Works on almost any network.
-- **Kernel** (`ghostwire-awg.conf`, AmneziaVPN app): AmneziaWG 2.0. Lowest overhead, when UDP isn't blocked.
-
-## Test it first (no server needed)
-
-The lab runs the real server and client configs on your Linux laptop, inside three
-isolated virtual networks (phone ↔ server ↔ internet), with Egyptian network
-conditions simulated in between:
-```bash
-sudo pacman -S sing-box iproute2 iptables-nft python curl openssl
-sudo bash test/lab.sh            # fiber / mobile / bad network + censorship test (~6 min)
-sudo bash test/lab.sh --quick    # mobile conditions only (~2 min)
-```
-It reports speed and latency for no VPN vs Hysteria2 vs Turbo vs Reality (and
-AmneziaWG if installed) as a % of your no-VPN speed, confirms port hopping, and
-blocks UDP mid-use to time the automatic switch to Reality. `LAB_KEEP_LOGS=1`
-keeps the logs. The lab cleans up everything it creates.
-
-## Setup
-
-**1. Server** (Ubuntu 22.04/24.04 VPS). From this folder on your laptop:
-```bash
-scp -r server USER@SERVER_IP:
-ssh USER@SERVER_IP 'sudo bash server/install.sh'
-scp -r USER@SERVER_IP:ghostwire-keys ~/
-```
-Every config is validated with `sing-box check` before anything goes live. Re-running is safe: keys are kept.
-
-**2. Desktop app (Linux and Windows)**
-
-Linux, any distro (Arch, Ubuntu, Fedora, openSUSE...):
-```bash
-tar xzf ghostwire-linux-x86_64.tar.gz
-sudo bash ghostwire/install.sh          # once; installs what's missing; --uninstall removes it
-```
-Open **Ghostwire** from your app menu and paste the access key from
-`~/ghostwire-keys/ghostwire-key.txt` (or open `ghostwire-linux.json` with "Open key file").
-Ubuntu/Debian and Fedora can also use the `.deb` / `.rpm`.
-
-Windows: download `Ghostwire_x.y.z_x64-setup.exe` from the GitHub build (below) and install.
-It asks for admin when it starts, because creating a VPN needs it.
-
-How the app works:
-- One button. **Auto** picks the quickest working route and switches if one is blocked;
-  **Fast** forces Hysteria2, **Stealth** forces Reality. Switching is live, no reconnect.
-- Shows live speed, ping, the route in use and data used.
-- Only the engine gets network permission (Linux: a file capability, set once by the
-  installer); the window itself runs as you, never as root.
-- Closing the app always turns the VPN off. If the app crashes, the next start cleans up
-  (Windows ends the engine with the app automatically).
-- Your key is stored in a file only you can read. The app builds the right connection
-  settings for each system from it, identical to the server's tested profiles.
-
-Building the apps: push this folder to GitHub, then **Actions → Build apps → Run workflow**.
-It builds the Linux packages and the Windows installer. Pushing a tag like `v0.1.0`
-also publishes them as a Release. Local Linux build: see `app/` (`npm ci && npx tauri build`).
-
-**3. Command line (no app)**
-```bash
-sudo sing-box run -c ~/ghostwire-keys/ghostwire-linux.json   # Ctrl+C to disconnect
-```
-
-**4. Android**
-- Smart: install the **sing-box** app → Profiles → New → import `ghostwire-mobile.json` → enable.
-- Kernel: install **AmneziaVPN** (4.8.12.9 or newer) → scan the QR code printed by the installer.
-
-## Automatic access (like any normal VPN app)
-
-People just install the app and press the button: no sign-up, no sign-in, no key.
-On first launch the app quietly asks your **access service** for its own login, sending
-only a random device id. Each device gets a separate login, so you can turn one off
-without touching anyone else.
+## Project layout
 
 ```
-app (first launch) --device id--> access service (Cloudflare, free) --login--> app
-server sync agent  --every 10 s--> access service   (keeps a pool of ready logins,
-                                                     removes turned-off ones)
-```
-- **Instant:** the server keeps a pool of ready-made logins already loaded in sing-box,
-  so a new user never waits for anything.
-- **No new ports:** your server only makes outbound calls to Cloudflare.
-- **Private:** no accounts, emails or names. IPs are only stored hashed, per day, to stop
-  one network from grabbing hundreds of logins, and old days are deleted.
-- **Capacity limit:** each server makes at most `MAX_ACCOUNTS` logins (default 150; set in
-  `/etc/ghostwire/sync.env`). When all servers are full, new apps are told to try later.
-
-Set it up once (needs a free Cloudflare account, and Node.js on your laptop:
-`sudo pacman -S nodejs npm`):
-```bash
-bash access/deploy.sh        # logs in to Cloudflare, creates the database, deploys,
-                             # then prints the exact commands for your server and apps
-```
-Manage users with your token (`access/.sync-token`):
-```bash
-T=$(cat access/.sync-token); U=$(cat access/.access-url)
-curl -s -H "authorization: Bearer $T" $U/v1/admin/stats
-curl -s -H "authorization: Bearer $T" -X POST -d '{"device":"DEVICE_ID"}' $U/v1/admin/revoke
-```
-Invited people can still paste a key instead (menu → Use a different key).
-
-## Make it faster on your network
-
-**1. Tune your Linux laptop (once, reversible):** bigger UDP buffers for Hysteria2 and BBR for TCP.
-```bash
-sudo bash client/tune-linux.sh          # undo: sudo bash client/tune-linux.sh --undo
+app/        Desktop app: Rust (Tauri) backend, HTML/CSS/JS interface, Linux packaging
+server/     Server installer, config generator, sync agent
+access/     Access service (Cloudflare Worker + D1)
+site/       Download website (static, no trackers)
+client/     Speed doctor and Linux tuning
+test/       Network lab (Linux namespaces, netem, simulated censorship)
+docs/       Guides and design notes
 ```
 
-**2. Run the speed doctor (VPN off):** a fair test of every path against the same server near yours.
-```bash
-sudo python3 client/speedtest.py        # uses ~/ghostwire-keys/ghostwire-linux.json
-```
-It uses the nearest test server that answers (Stockholm first, same city as the server). If
-something fails it says exactly why (DNS, blocked, timed out), and if your laptop's own DNS
-is broken it switches to secure DNS so the test still runs.
-It shows each path as a % of your direct speed, measures your line to calibrate **Turbo**,
-tests Turbo, and writes tuned profiles next to your keys when they help:
-- `ghostwire-*-turbo.json`: Hysteria2 at your measured line speed (keeps auto-switching)
-- `ghostwire-*-reality.json`: Reality first, for networks that throttle UDP
+## Responsible use
 
-Don't judge speed with fast.com: it measures to a Netflix cache inside Egypt
-without the VPN, but to Netflix in Europe with it.
+Ghostwire is a privacy and connectivity tool. VPN laws differ by country; check yours
+before running a public service. Don't use it to harm others.
+See [SECURITY.md](SECURITY.md) to report a vulnerability.
 
-## Troubleshooting
-| Symptom | Fix |
-|---|---|
-| Nothing connects | Provider cloud firewall: allow TCP 443, UDP 443, UDP 20000-40000 and the AmneziaWG port the installer prints |
-| Only Reality works | UDP is blocked/throttled on that network. Auto-switch handles it |
-| Logs | `journalctl -u sing-box -n 50` · `journalctl -u awg-quick@awg0 -n 50` |
-| Change camouflage site | `sudo REALITY_SNI=dl.google.com bash server/install.sh`, then copy the keys again |
+## License
 
-`ghostwire-keys/` contains your private keys. Never post or share it.
+[MIT](LICENSE) © 2026 Zeiad Kamal (DAGMON). Ghostwire ships the unmodified sing-box
+engine, which is GPL-3.0; see [THIRD_PARTY.md](THIRD_PARTY.md).
