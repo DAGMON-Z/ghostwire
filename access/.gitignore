@@ -1,0 +1,5 @@
+node_modules/
+.sync-token
+.access-url
+.wrangler/
+.dev.vars

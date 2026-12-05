@@ -1,0 +1,6 @@
+ghostwire-keys/
+key/
+*.pem
+*.key
+secrets.env
+__pycache__/

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Ghostwire
+GenericName=VPN
+Comment=Fast, hard-to-block VPN
+Exec=/opt/ghostwire/ghostwire
+Icon=ghostwire
+Terminal=false
+Categories=Network;
+Keywords=vpn;proxy;privacy;
+StartupWMClass=ghostwire

@@ -1,0 +1,5 @@
+{
+  "bundle": {
+    "resources": { "binaries/libcronet.dll": "libcronet.dll" }
+  }
+}

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ghostwire</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- First launch: getting access silently -->
+  <main id="welcome" class="screen" hidden>
+    <img class="logo-big" src="logo.svg" alt="">
+    <h1>Ghostwire</h1>
+    <div class="spinner" aria-hidden="true"></div>
+    <p class="muted">Getting your connection ready…</p>
+  </main>
+
+  <!-- Manual key (invited users, or if automatic setup fails) -->
+  <main id="setup" class="screen" hidden>
+    <img class="logo-big" src="logo.svg" alt="">
+    <h1>Ghostwire</h1>
+    <p class="muted">Paste an access key to connect.</p>
+    <textarea id="key" spellcheck="false" placeholder="gw1:..."></textarea>
+    <div class="row">
+      <label class="btn ghost" for="keyfile">Open key file</label>
+      <input id="keyfile" type="file" accept=".txt,.json" hidden>
+      <button id="save-key" class="btn primary">Continue</button>
+    </div>
+    <p id="setup-error" class="error" role="alert"></p>
+    <button id="retry-auto" class="btn ghost wide" hidden>Get access automatically</button>
+    <p class="hint">On your server it's in <code>~/ghostwire-keys/ghostwire-key.txt</code>.
+      A <code>ghostwire-linux.json</code> profile works too.</p>
+  </main>
+
+  <!-- Main screen -->
+  <main id="home" class="screen" hidden>
+    <header>
+      <div class="brand"><img src="logo.svg" alt=""><span>Ghostwire</span></div>
+      <button id="menu" class="icon-btn" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+      </button>
+    </header>
+    <div id="menu-panel" class="menu" hidden>
+      <button id="change-key">Use a different key</button>
+      <button id="copy-key">Copy access key</button>
+    </div>
+
+    <section class="hero" data-state="off">
+      <button id="power" class="power" aria-label="Connect">
+        <span class="ring"></span>
+        <svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>
+      </button>
+      <h2 id="state-label">Not protected</h2>
+      <p id="state-sub" class="muted">Tap to connect</p>
+    </section>
+
+    <section class="stats">
+      <div class="stat"><span class="label">Download</span><span id="down" class="value">–</span><span class="unit">Mbps</span></div>
+      <div class="stat"><span class="label">Upload</span><span id="up" class="value">–</span><span class="unit">Mbps</span></div>
+      <div class="stat"><span class="label">Ping</span><span id="ping" class="value">–</span><span class="unit">ms</span></div>
+    </section>
+
+    <section class="modes">
+      <div class="seg" role="radiogroup" aria-label="Route">
+        <button data-mode="auto" role="radio">Auto</button>
+        <button data-mode="hysteria2" role="radio">Fast</button>
+        <button data-mode="reality" role="radio">Stealth</button>
+      </div>
+      <p id="mode-help" class="muted small"></p>
+    </section>
+
+    <p id="error" class="error" role="alert"></p>
+    <footer class="muted small"><span id="server"></span><span id="usage"></span></footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
