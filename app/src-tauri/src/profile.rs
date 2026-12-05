@@ -12,6 +12,7 @@ use serde_json::{json, Value};
 use std::io::Read;
 
 pub const DEFAULT_TEST_URL: &str = "https://www.gstatic.com/generate_204";
+pub const DEFAULT_DNS: &str = "https://1.1.1.1";
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Access {
@@ -27,10 +28,25 @@ pub struct Access {
     pub cert: String, // the server's own certificate (pinned)
     #[serde(default = "default_test")]
     pub test: String,
+    /// DNS used through the tunnel: "https://IP" (normal) or "udp://IP" (the lab).
+    #[serde(default = "default_dns", skip_serializing_if = "is_default_dns")]
+    pub dns: String,
 }
 
 fn default_test() -> String {
     DEFAULT_TEST_URL.into()
+}
+fn default_dns() -> String {
+    DEFAULT_DNS.into()
+}
+fn is_default_dns(d: &String) -> bool {
+    d == DEFAULT_DNS
+}
+
+fn dns_server(url: &str) -> Value {
+    let (scheme, host) = url.split_once("://").unwrap_or(("https", url));
+    let kind = if scheme == "udp" { "udp" } else { "https" };
+    json!({"type": kind, "tag": "remote-dns", "server": host, "detour": "proxy"})
 }
 
 /// Accepts a `gw1:` key, or a profile JSON made by the server (ghostwire-linux.json).
@@ -81,6 +97,11 @@ fn from_profile(text: &str) -> Result<Access, String> {
         hop: hy["server_ports"][0].as_str().unwrap_or("20000:40000").to_string(),
         cert,
         test: auto["url"].as_str().unwrap_or(DEFAULT_TEST_URL).to_string(),
+        dns: p["dns"]["servers"]
+            .as_array()
+            .and_then(|servers| servers.iter().find(|d| d["tag"] == "remote-dns"))
+            .map(|d| format!("{}://{}", if d["type"] == "udp" { "udp" } else { "https" }, s(&d["server"])))
+            .unwrap_or_else(default_dns),
     })
 }
 
@@ -164,22 +185,18 @@ pub fn build_config_for(a: &Access, mode: &str, api_port: u16, secret: &str, lin
     if linux {
         tun["auto_redirect"] = json!(true);
     }
-    let mut fakeip = json!({"type": "fakeip", "tag": "fakeip", "inet4_range": "198.18.0.0/15", "inet6_range": "fc00::/18"});
     if !ipv6 {
         tun["address"] = json!(["172.19.0.1/30"]);
-        fakeip.as_object_mut().unwrap().remove("inet6_range");
     }
     let mode = if ["auto", "hysteria2", "reality"].contains(&mode) { mode } else { "auto" };
     json!({
         "log": {"level": "warn", "timestamp": true},
+        // Real addresses through the tunnel, IPv4 only. Not FakeIP: browsers treat its
+        // 198.18.0.0/15 range as the local network and ask for permission on every site.
         "dns": {
-            "servers": [
-                {"type": "https", "tag": "remote-dns", "server": "1.1.1.1", "detour": "proxy"},
-                {"type": "local", "tag": "local-dns"},
-                fakeip,
-            ],
-            "rules": [{"query_type": ["A", "AAAA"], "action": "route", "server": "fakeip"}],
+            "servers": [dns_server(&a.dns), {"type": "local", "tag": "local-dns"}],
             "final": "remote-dns",
+            "strategy": "ipv4_only",
         },
         "inbounds": [tun],
         "outbounds": [
@@ -202,7 +219,7 @@ pub fn build_config_for(a: &Access, mode: &str, api_port: u16, secret: &str, lin
             "default_domain_resolver": "local-dns",
         },
         "experimental": {
-            "cache_file": {"enabled": true, "store_fakeip": true},
+            "cache_file": {"enabled": true},
             "clash_api": {"external_controller": format!("127.0.0.1:{api_port}"), "secret": secret},
         },
     })
@@ -217,7 +234,7 @@ mod tests {
             ip: "203.0.113.9".into(), uuid: "u".into(), pbk: "p".into(), sid: "s".into(),
             sni: "www.example.com".into(), hp: "hp".into(), ho: "ho".into(), hs: "www.bing.com".into(),
             hop: "20000:40000".into(), cert: "-----BEGIN-----\nabc\n-----END-----".into(),
-            test: DEFAULT_TEST_URL.into(),
+            test: DEFAULT_TEST_URL.into(), dns: DEFAULT_DNS.into(),
         }
     }
 
@@ -239,10 +256,20 @@ mod tests {
     fn works_without_ipv6() {
         let cfg = build_config_for(&sample(), "auto", 1, "x", true, false);
         assert_eq!(cfg["inbounds"][0]["address"], json!(["172.19.0.1/30"]));
-        assert!(cfg["dns"]["servers"][2].get("inet6_range").is_none());
+        assert!(cfg["dns"].to_string().find("fakeip").is_none());
         assert_eq!(cfg["inbounds"][0]["auto_redirect"], true);
         let win = build_config_for(&sample(), "auto", 1, "x", false, true);
         assert!(win["inbounds"][0].get("auto_redirect").is_none());
+    }
+
+    #[test]
+    fn lab_dns_round_trip() {
+        let mut a = sample();
+        a.dns = "udp://203.0.113.2".into();
+        assert_eq!(parse(&encode(&a)).unwrap(), a);
+        let cfg = build_config(&a, "auto", 1, "x");
+        assert_eq!(cfg["dns"]["servers"][0]["type"], "udp");
+        assert_eq!(parse(&cfg.to_string()).unwrap(), a);
     }
 
     #[test]

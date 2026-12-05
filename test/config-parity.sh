@@ -24,7 +24,6 @@ for name in ("from-key", "from-profile"):
     got["experimental"].pop("clash_api"); got["inbounds"][0].pop("interface_name"); got["log"].pop("timestamp")
     if not got["inbounds"][0]["address"][1:]:          # machine without IPv6
         want["inbounds"][0]["address"] = want["inbounds"][0]["address"][:1]
-        want["dns"]["servers"][2].pop("inet6_range", None)
     same = got == want
     ok &= same
     print(f"{name}: {'identical to the server profile' if same else 'DIFFERENT'}")

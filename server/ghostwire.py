@@ -27,6 +27,7 @@ import zlib
 REALITY_PORT = 443
 HY2_PORT = 443
 TEST_URL = "https://www.gstatic.com/generate_204"
+REMOTE_DNS = "https://1.1.1.1"   # looked up THROUGH the tunnel; never leaks to the local network
 AWG_NET = "10.66.66"
 AWG_MTU_BASE = 1380          # safe on Egyptian mobile paths; AWG data padding is subtracted
 RNG = random.SystemRandom()  # cryptographic randomness for every parameter
@@ -193,6 +194,12 @@ def awg_server_conf(s: dict[str, str], wan_if: str) -> str:
 
 
 # ------------------------------------------------------------ client configs
+def dns_server(url: str) -> dict:
+    """'https://1.1.1.1' -> DNS-over-HTTPS; 'udp://203.0.113.2' -> plain DNS (the lab)."""
+    scheme, _, host = url.partition("://")
+    return {"type": "udp" if scheme == "udp" else "https", "tag": "remote-dns", "server": host, "detour": "proxy"}
+
+
 def client_profile(s: dict[str, str], a: argparse.Namespace, cert_pem: str, linux: bool) -> dict:
     hysteria2 = {
         "type": "hysteria2", "tag": "hysteria2", "server": a.ip,
@@ -227,16 +234,13 @@ def client_profile(s: dict[str, str], a: argparse.Namespace, cert_pem: str, linu
 
     return {
         "log": {"level": "warn"},
+        # Real addresses, looked up through the tunnel (IPv4 only: the server has no IPv6).
+        # Not FakeIP: browsers treat FakeIP's 198.18.0.0/15 as "your local network" and
+        # Chrome-based apps then ask for local-network permission on every site.
         "dns": {
-            "servers": [
-                {"type": "https", "tag": "remote-dns", "server": "1.1.1.1", "detour": "proxy"},
-                {"type": "local", "tag": "local-dns"},
-                {"type": "fakeip", "tag": "fakeip",
-                 "inet4_range": "198.18.0.0/15", "inet6_range": "fc00::/18"},
-            ],
-            # FakeIP: instant local answer; the real lookup happens on the server.
-            "rules": [{"query_type": ["A", "AAAA"], "action": "route", "server": "fakeip"}],
+            "servers": [dns_server(a.remote_dns), {"type": "local", "tag": "local-dns"}],
             "final": "remote-dns",
+            "strategy": "ipv4_only",
         },
         "inbounds": [tun],
         "outbounds": [
@@ -265,7 +269,7 @@ def client_profile(s: dict[str, str], a: argparse.Namespace, cert_pem: str, linu
             "auto_detect_interface": True,
             "default_domain_resolver": "local-dns",
         },
-        "experimental": {"cache_file": {"enabled": True, "store_fakeip": True}},
+        "experimental": {"cache_file": {"enabled": True}},
     }
 
 
@@ -278,6 +282,8 @@ def access_key(s: dict[str, str], a: argparse.Namespace, cert_pem: str) -> str:
         "hp": s["HY2_PASS"], "ho": s["HY2_OBFS"], "hs": a.hy2_sni, "hop": a.hop_range,
         "cert": cert_pem.strip(), "test": a.test_url,
     }
+    if a.remote_dns != REMOTE_DNS:
+        data["dns"] = a.remote_dns
     raw = zlib.compress(json.dumps(data, separators=(",", ":")).encode(), 9)
     return "gw1:" + base64.urlsafe_b64encode(raw).decode().rstrip("=")
 
@@ -345,6 +351,7 @@ def main() -> None:
     pb.add_argument("--down", type=int, default=0)
     pb.add_argument("--up", type=int, default=0)
     pb.add_argument("--test-url", default=TEST_URL, help="health-check URL for auto-switching")
+    pb.add_argument("--remote-dns", default=REMOTE_DNS, help="DNS used through the tunnel (https://IP or udp://IP)")
 
     a = p.parse_args()
     cmd_secrets(a) if a.cmd == "secrets" else cmd_build(a)

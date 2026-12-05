@@ -21,8 +21,9 @@ compares them.
 
 - **TUN, full tunnel**, `strict_route` (nothing leaks around the tunnel), MTU 9000.
 - **Linux:** `auto_redirect` (nftables fast path). IPv6 address only if the system has IPv6.
-- **DNS:** FakeIP for A/AAAA (instant local answers; the server does the real lookup),
-  DNS-over-HTTPS through the tunnel for everything else.
+- **DNS:** real addresses, looked up with DNS-over-HTTPS through the tunnel, IPv4 only (the
+  server has no IPv6). Not FakeIP: browsers classify FakeIP's 198.18.0.0/15 as the local
+  network, so Chrome-based apps asked for local-network permission on every site.
 - **IPv6:** connections to real IPv6 addresses are refused at once, so apps fall back to
   IPv4 instead of hanging (the server has no IPv6).
 - **Local control API** on 127.0.0.1 with a random secret: live traffic, route in use, ping,

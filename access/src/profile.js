@@ -2,17 +2,20 @@
 // Mirrors client_profile(linux=False) in server/ghostwire.py exactly;
 // test/config-parity.sh checks it.
 
+function dnsServer(url) {
+  const [scheme, host] = (url || "https://1.1.1.1").split("://");
+  return { type: scheme === "udp" ? "udp" : "https", tag: "remote-dns", server: host, detour: "proxy" };
+}
+
 export function mobileProfile(a) {
   return {
     log: { level: "warn" },
+    // Real addresses through the tunnel, IPv4 only (not FakeIP: browsers treat its range as
+    // the local network and ask for permission on every site).
     dns: {
-      servers: [
-        { type: "https", tag: "remote-dns", server: "1.1.1.1", detour: "proxy" },
-        { type: "local", tag: "local-dns" },
-        { type: "fakeip", tag: "fakeip", inet4_range: "198.18.0.0/15", inet6_range: "fc00::/18" },
-      ],
-      rules: [{ query_type: ["A", "AAAA"], action: "route", server: "fakeip" }],
+      servers: [dnsServer(a.dns), { type: "local", tag: "local-dns" }],
       final: "remote-dns",
+      strategy: "ipv4_only",
     },
     inbounds: [{
       type: "tun", tag: "tun-in",
@@ -51,6 +54,6 @@ export function mobileProfile(a) {
       auto_detect_interface: true,
       default_domain_resolver: "local-dns",
     },
-    experimental: { cache_file: { enabled: true, store_fakeip: true } },
+    experimental: { cache_file: { enabled: true } },
   };
 }

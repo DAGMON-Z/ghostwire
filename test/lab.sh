@@ -104,6 +104,8 @@ mkdir -p "$WORK/www"
 head -c "${BLOB_MB}M" /dev/urandom > "$WORK/www/blob"
 echo ok > "$WORK/www/small"; : > "$WORK/www/generate_204"
 ip netns exec "$WB" python3 -m http.server 80 --bind "$WB_IP" --directory "$WORK/www" >"$WORK/web.log" 2>&1 &
+# The fake internet's DNS (clients look names up through the tunnel, like real profiles do with 1.1.1.1)
+ip netns exec "$WB" python3 "$ROOT/test/lab-dns.py" "$WB_IP" "web.lab=$WB_IP" "lab-target.test=$WB_IP" >"$WORK/dns.log" 2>&1 &
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 30 \
   -keyout "$WORK/target.key" -out "$WORK/target.crt" -subj "/CN=lab-target.test" 2>/dev/null
 ip netns exec "$WB" openssl s_server -accept 443 -cert "$WORK/target.crt" -key "$WORK/target.key" \
@@ -124,7 +126,7 @@ openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 
   -addext "subjectAltName=DNS:www.bing.com" 2>/dev/null
 python3 "$GW_PY" build --file "$WORK/state.env" --ip "$VP_IP" --wan-if v1 \
   --cert "$WORK/hy2.crt" --key "$WORK/hy2.key" --hop-range "$HOP_RANGE" \
-  --out-dir "$WORK/build" --test-url http://web.lab/generate_204 >/dev/null
+  --out-dir "$WORK/build" --test-url http://web.lab/generate_204 --remote-dns "udp://$WB_IP" >/dev/null
 sing-box check -c "$WORK/build/server-singbox.json" || die "server config invalid"
 sing-box check -c "$WORK/build/ghostwire-mobile.json" || die "client profile invalid"
 ip netns exec "$VP" sing-box run -c "$WORK/build/server-singbox.json" >"$WORK/server.log" 2>&1 &

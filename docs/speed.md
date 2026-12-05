@@ -8,7 +8,7 @@
 | Packet loss on mobile and Wi-Fi | Hysteria2 (QUIC) recovers without stalling; optional Turbo; BBR on the server |
 | ISP throttling of VPN traffic | Reality looks like HTTPS to a real site; Salamander scrambles UDP; port hopping every 30 s |
 | A protocol gets blocked | Both routes are tested every 20 s while in use; the fastest working one is used |
-| Slow first load of each site | FakeIP DNS: instant local answer, the real lookup happens on the server |
+| Slow first load of each site | DNS through the tunnel with caching, IPv4 only so apps never wait on IPv6 |
 | Slow connection setup | The installer measures camouflage sites from your server and picks the fastest |
 | Kernel/userspace overhead | nftables fast path on Linux; AmneziaWG runs inside the kernel |
 

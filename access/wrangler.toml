@@ -9,4 +9,4 @@ MAX_PER_IP_PER_DAY = "30"
 [[d1_databases]]
 binding = "DB"
 database_name = "ghostwire-access"
-database_id = "REPLACED_BY_DEPLOY_SH"
+database_id = "3635bf82-b711-41b2-9ee2-a63e87420109"

@@ -1,6 +1,6 @@
 [package]
 name = "ghostwire"
-version = "0.1.0"
+version = "0.1.1"
 description = "Ghostwire: fast, hard-to-block VPN"
 edition = "2021"
 
