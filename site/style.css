@@ -120,6 +120,27 @@ h1 { font-size: clamp(2.6rem, 6.4vw, 5.2rem); font-weight: 800; line-height: .98
 .button.small { min-height: 40px; padding: 0 14px; font-size: .95rem; }
 .button[aria-disabled="true"] { opacity: .5; pointer-events: none; }
 
+/* speed: real measurements */
+.bench { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; margin-bottom: 24px; }
+.case h3 { font-size: 1.25rem; margin-bottom: 6px; }
+.case > .muted { font-size: .95rem; margin-bottom: 18px; }
+.bars { display: grid; gap: 10px; margin-bottom: 14px; }
+.bar { display: grid; grid-template-columns: 78px minmax(0, 1fr) 82px; align-items: center; gap: 10px; font-size: .95rem; }
+.bar .who { color: var(--muted); }
+.bar .track { height: 14px; border-radius: 7px; background: var(--raised); overflow: hidden; }
+.bar .track i { display: block; height: 100%; width: var(--w); border-radius: 7px; background: var(--brick); }
+.bar.gw .track i { background: linear-gradient(90deg, var(--wire), var(--signal)); }
+.bar b { text-align: end; font-variant-numeric: tabular-nums; }
+.bar.gw b { color: var(--signal); }
+.big { font: 800 3.4rem/1 var(--display); color: var(--signal); margin: 4px 0 14px; letter-spacing: -0.02em; }
+.result { font-weight: 700; }
+
+/* privacy: six plain promises */
+.pillars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; }
+.pillars li { padding: 22px 0; border-top: 1px solid var(--brick); }
+.pillars h3 { font-size: 1.2rem; margin-bottom: 6px; }
+.pillars p { color: var(--muted); }
+
 /* steps: a real sequence, so numbered */
 .steps ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
 .steps li { display: flex; gap: 16px; }
@@ -165,10 +186,13 @@ h1 { font-size: clamp(2.6rem, 6.4vw, 5.2rem); font-weight: 800; line-height: .98
 .foot { max-width: 1120px; margin: 0 auto; padding: 40px 24px 56px; border-top: 1px solid var(--brick); display: flex; flex-wrap: wrap; gap: 12px 32px; }
 
 /* small screens */
+@media (max-width: 1000px) and (min-width: 861px) { .pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 860px) {
   .hero { grid-template-columns: 1fr; gap: 40px; padding-top: 24px; }
   .hero-shot { justify-self: center; }
   .steps ol { grid-template-columns: 1fr; gap: 22px; }
+  .bench { grid-template-columns: 1fr; gap: 34px; }
+  .pillars { grid-template-columns: 1fr; }
   .phone { grid-template-columns: 1fr; }
   section { padding: 56px 0; }
 }

@@ -4,8 +4,8 @@
 
 # Ghostwire
 
-**A fast VPN that hides in plain sight.**
-Built for networks that throttle and block VPNs, starting with Egypt.
+**The fastest free VPN, built for privacy.**
+Full speed, even on networks that throttle and block VPNs. No account, no ads, no trackers.
 
 [![CI](https://github.com/DAGMON-Z/ghostwire/actions/workflows/ci.yml/badge.svg)](https://github.com/DAGMON-Z/ghostwire/actions/workflows/ci.yml)
 [![Build apps](https://github.com/DAGMON-Z/ghostwire/actions/workflows/release.yml/badge.svg)](https://github.com/DAGMON-Z/ghostwire/actions/workflows/release.yml)
@@ -18,9 +18,9 @@ Built for networks that throttle and block VPNs, starting with Egypt.
 
 ## Why Ghostwire
 
-Free VPNs are slow and get blocked. Ghostwire combines two modern protocols and
-switches between them by itself, so it stays fast on bad networks and keeps working
-when one protocol is blocked.
+Free VPNs are slow, track you, or get blocked. Ghostwire is fast, collects nothing that
+identifies you, and switches between two modern protocols by itself, so it stays fast on
+bad networks and keeps working when one is blocked.
 
 - **Open it and press the button.** No sign-up, no sign-in, no key to paste. Each device
   silently gets its own access on first launch.
@@ -30,6 +30,9 @@ when one protocol is blocked.
   Salamander scrambles UDP and the port changes every 30 seconds.
 - **Self-healing.** Both routes are health-checked while in use; if one is blocked, the app
   moves to the other in about 30 seconds without the user doing anything.
+- **Private by design.** No account, email or name: a device is a random ID. No ads,
+  analytics or trackers, no browsing logs. DNS lookups go through the encrypted tunnel, and
+  while connected nothing can route around it. All code is public.
 - **Costs almost nothing in speed.** On a real Egyptian home line, a single download through
   Ghostwire reached **97–99 %** of the speed without a VPN.
 
